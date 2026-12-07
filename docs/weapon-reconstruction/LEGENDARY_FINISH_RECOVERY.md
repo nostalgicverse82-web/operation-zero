@@ -1,0 +1,43 @@
+# OPERATION ZERO — Legendary Finish Recovery Report (All 11 Signature Rifles)
+
+## 1. Executive Summary
+
+All 11 damaged Ultra Legendary finishes across the canonical signature rifle group (`m4a1`, `ak47`, `scar`, `groza`, `famas`, `xm8`, `an94`, `aug`, `g36`, `parafal`, `kingfisher`) have been recovered and rebuilt inside the real runtime Three.js weapon pipeline (`src/world/weaponSkinSystem.ts`, `src/world/geometryBatcher.ts`, `src/world/ultraMaterialsAndTextures.ts`, `src/world/ultraAnatomySculptors.ts`, and `src/world/ultraSculptedBuilders28to54.ts`).
+
+Every finish preserves its exact canonical skin ID, name, pricing, rarity, ownership linkage, and Factory round-trip fidelity, while restoring concept-art-faithful multi-zone material separation and removing the white-static secondary-color flood identified in `LEGENDARY_FINISH_RECOVERY_AUDIT.md`.
+
+---
+
+## 2. Root Causes Resolved
+
+| Defect Identified in Audit | Root Cause in Runtime Pipeline | Engineering Fix Implemented |
+|---|---|---|
+| **White/Secondary Color Flood on Textured Factory Receivers** | Textured Factory PBR materials (`WEAPON_PBR.*`) use `color = 0xffffff` so their sRGB albedo `map` displays faithfully. In `applyWeaponSkinToGroup()`, luminance check `luma > 0.52` evaluated to `1.0`, causing every textured Factory receiver, handguard, and stock to be routed to `palette.secondaryHex` (e.g., `0xe2e8f0` near-white on Kingfisher Halcyon Leviathan). | Added `ULTRA_ELEVEN_RECIPES` semantic zone PBR table inside `src/world/weaponSkinSystem.ts`, assigning explicit concept-art-accurate base color, metalness, roughness, clearcoat, and subtle normalScale per zone (`upper`, `lower`, `handguard`, `stock`, `magazine`, `barrel`, `grip`, `optic`). |
+| **Zone Collapse During 1P Static Geometry Batching** | `batchStaticWeaponAssemblies()` in `src/world/geometryBatcher.ts` merged same-material static meshes into unnamed `BATCH_FP_WEAPON_*` meshes, stripping part identity (`UpperReceiver` vs `BeakHandguardShroud` vs `LowerReceiver` vs `Stock`). | Added `groupBySkinZone: true` and `classifyWeaponSkinZone()` in `src/world/geometryBatcher.ts`, stamping `userData.__skinZone` on every 1P weapon batch bucket so multi-zone finishes keep receiver, handguard, lower, stock, barrel, grip, magazine, and optic cleanly separable while retaining GPU batching savings. |
+| **Pixelated TV-Static Sparkle & Polka-Dot Specular Shimmer** | Double-mapping (`bumpMap` + `normalMap` simultaneously in `createRichPbrMaterial()` and `applyWeaponSkinToGroup()`), unsmoothed Sobel derivatives, and high-frequency speckled `roughnessMap` overlays created sub-pixel noise across metallic curves. | Added 3×3 tileable Gaussian pre-filtering before Sobel normal extraction (`src/world/weaponPbrSurfaceLab.ts` and `src/world/ultraMaterialsAndTextures.ts`), removed redundant `bumpMap` from `createRichPbrMaterial()` and `createFacetedCrystalMaterial()`, capped `normalScale` cleanly (`0.08–0.18`), and cleared speckled `roughnessMap` on smooth Ultra finishes. |
+| **Ghostly Translucent Magazines on `XM8` & `G36` Ultra** | `targetMat.map = null` ran before the `isTranslucentGlass` early return in `applyWeaponSkinToGroup()`, wiping the dark smoked/amber polymer albedo map off translucent magazines. | Moved the `isTranslucentGlass` guard ahead of `targetMat.map = null`, preserving smoked and amber translucent polymer magazine shells and visible stacked brass cartridges across both Factory and Ultra finishes. |
+| **Flat 2D Feather Blades & Oversized Receiver Wings** | `getSculptedFeatherBladeGeometry()` used flat `ExtrudeGeometry` slabs, and `kingfisher` lacked a true 3D sculpted Kingfisher avian head and twin brushed-silver diving beak mandibles. | Rebuilt `getSculptedFeatherBladeGeometry()` on true 3D multi-station cambered airfoil lofts (`buildSculptedFeatherBladeGeometry()`), and reconstructed `ultra_kingfisher_halcyon_leviathan` with a multi-station 3D sculpted emerald avian carapace (`HalcyonAvianHeadCarapace`), twin brushed-silver diving beak mandibles (`HalcyonUpperBeak`/`HalcyonLowerBeak`) framing a cyan-fluted match barrel, glowing cyan avian eyes with silver brows, and sleek low-profile emerald/silver wing plumes leaving the reflex sight 100% unobstructed. |
+
+---
+
+## 3. Per-Weapon Legendary Recovery Matrix (11 / 11)
+
+| # | Weapon ID | Canonical Ultra Skin ID | Display Name | Concept Art Reference | Recovered Semantic Zone Palette & Key Sculpted Identity |
+|---|---|---|---|---|---|
+| 1 | `m4a1` | `ultra_m4a1_cyber_pegasus` | CYBER-PEGASUS | `/public/assets/aistudio/d0536827-12ad-4eee-aadf-40783d80de6f_76c3963d.jpg` | Pearl white ceramic lower/handguard/stock (`#eaf2f8`), anodized cyan upper/optic (`#0d7c94`), teal mag, brushed titanium barrel, matte elastomer grip, 3D cambered swept Pegasus wing plumes (clear sightline). |
+| 2 | `ak47` | `ultra_ak47_molten_warlord` | MOLTEN WARLORD | `/public/assets/aistudio/3be96bc5-a48d-40bc-a159-4526b3543ea0_d1fcee55.jpg` | Forged obsidian-steel upper/lower (`#1c1e26`), smoldering volcanic handguard & glowing magma Bakelite mag (`#ff4800`), dark bronze-charred stock, brushed steel barrel, horned behemoth crown & reactor. |
+| 3 | `scar` | `ultra_scar_solar_titan` | SOLAR APEX TITAN | `/public/assets/aistudio/49e7710a-5e4e-41fb-8b9f-73ff4ff6b2f6_1fb099dd.jpg` | Brushed 24k solar gold upper/handguard/optic/mag (`#d4a336`), dark obsidian carbon lower/stock (`#151820`), darkened steel barrel, matte grip, solar plasma core & twin halo chevrons. |
+| 4 | `groza` | `ultra_groza_raijin_stormcore` | RAIJIN STORM-CORE | `/public/assets/aistudio/563803bb-7c84-47b6-b2a9-bb5f47635494_4f41ba07.jpg` | Deep cobalt-indigo anodized upper/handguard (`#143a7e`), brushed gold magazine (`#c8962e`), warm copper-bronze barrel/suppressor (`#8e5d3a`), Raijin storm drums & plasma arcs. |
+| 5 | `famas` | `ultra_famas_neon_kitsune` | NEON KITSUNE | `/public/assets/aistudio/d7d8bf8e-b204-4a87-b55f-7ddffc0455d8_f71a7fcb.jpg` | Deep midnight-violet lacquer receiver (`#1b1428`), porcelain-white ceramic carry-handle optic & mag (`#f2edf7`), glowing neon-magenta 9-tail plumes & sculpted Kitsune mask. |
+| 6 | `xm8` | `ultra_xm8_abyssal_kraken` | ABYSSAL KRAKEN | `/public/assets/aistudio/0f376109-6052-415d-b779-4d349e6b8f28_e9dd95a7.jpg` | Deep abyssal blue-teal metallic carapace (`#1a323b`), preserved dark smoked translucent mag with gleaming brass rounds, bioluminescent cyan tentacles & abyssal core. |
+| 7 | `an94` | `ultra_an94_chrono_singularity` | CHRONO-SINGULARITY | `/public/assets/aistudio/watermarked_img_1368941772537900859_1748d787.jpg` | Aged brushed bronze/brass steampunk-chrono upper/handguard (`#6d4e30`/`#916d3b`), polished brass barrel (`#c59b3b`), dark iron lower, violet-gold dual-singularity chronometer coils. |
+| 8 | `aug` | `ultra_aug_valkyrie_chronocore` | VALKYRIE CHRONO | `/public/assets/aistudio/aa2b1e40-87e1-4938-9187-7bbbf5102d1d_93524d5c.jpg` | Glossy pearl-white bullpup chassis (`#eef3f7`), brushed gold magnified scope & barrel (`#d4a43a`), preserved amber waffle magazine, 3D cambered swept Valkyrie feathers. |
+| 9 | `g36` | `ultra_g36_infernal_hellrail` | INFERNAL HELL-RAIL | `/public/assets/aistudio/b89bd457-7c65-43f9-9431-f4830295186b_b4d3789c.jpg` | Charred volcanic iron chassis (`#191518`), preserved smoked translucent G36 mag with brass rounds & glowing ember floorplate, forged hell-rail spines & magma conduit. |
+| 10 | `parafal` | `ultra_parafal_bloodmoon_samurai` | BLOODMOON SAMURAI | `/public/assets/aistudio/54c0056d-853b-4231-ac99-7e83a13b9162_2251d9dd.jpg` | Dark gunmetal billet receiver/mag (`#1c1e26`), gloss urushi crimson-lacquer handguard (`#911220`), burgundy-wrapped grip (`#62121b`), Oni crest & gold tsuba accents. |
+| 11 | `kingfisher` | `ultra_kingfisher_halcyon_leviathan` | HALCYON LEVIATHAN | `/public/assets/aistudio/9193617e-4821-4628-928b-d8900be2872b_6529a1e3.jpg` | Satin dark billet titanium upper/lower/stock/mag (`#1b252d`), iridescent halcyon-emerald handguard (`#096e5b`), brushed-silver barrel & twin sculpted diving-beak mandibles, 3D avian skull carapace, glowing cyan eyes & recessed magazine witness trim, sleek 3D emerald/silver wing plumes. |
+
+---
+
+## 4. Factory Round-Trip Integrity
+
+Switching any of the 11 rifles from its Ultra Legendary finish back to `wrap_factory_slate` (`ORIGINAL FACTORY`) cleanly disposes `ULTRA_LEGENDARY_ATTACHMENTS`, restores original Factory `map`, `normalMap`, `roughnessMap`, `normalScale`, `clearcoat`, `metalness`, `roughness`, and `scale.x`, and leaves zero residual glow or stray geometry (verified by unit tests #10, #15, and #18 plus live browser Armory toggle tests).

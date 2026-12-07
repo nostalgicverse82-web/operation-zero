@@ -1,0 +1,44 @@
+# OPERATION ZERO — LEGENDARY FINISH RECOVERY AUDIT (FIRST 11 RIFLES)
+
+**Audit Objective:** Locate the original registered Legendary/Special finish definitions and concept art references for all 11 rifles, identify exactly how the previous implementation damaged them, and specify exact restoration plans without renaming IDs or losing inventory ownership.
+
+---
+
+## 1. Smoking-Gun Root Cause of Legendary Finish Damage
+
+Inspection of `src/world/weaponSkinSystem.ts` (lines 2921–3097) and live Armory screenshot `b3_kingfisher_ultra.png` confirmed **three compounding bugs** introduced by the previous pass:
+
+1. **Luminance Classification Bug (`orig.colorHex === 0xffffff`):**
+   - `WEAPON_PBR` materials set `color: 0xffffff` so their sRGB albedo maps render accurately.
+   - When an Ultra Legendary skin was applied, `applyWeaponSkinToGroup()` set `targetMat.map = null` (line 2923) and then computed `luma` from `orig.colorHex` (line 2956).
+   - Because `0xffffff` yields `luma = 1.0 > 0.52`, **100% of textured base-rifle meshes** bypassed `primaryHex` and were flooded with `palette.secondaryHex` (e.g., blinding `#e2e8f0` white/silver across all of Kingfisher Halcyon Leviathan instead of satin dark titanium + emerald carapace; solid orange/gold wash across AK47, SCAR, G36, AN94, AUG).
+2. **High-Frequency Normal-Map Static Interference:**
+   - Line 3083 overlaid low-res high-frequency `getSurfaceNormalTexture(skinSurfacePattern)` (`carbon_fiber` / `royal_filigree` / `obsidian_fracture`) at `metalness: 0.86` across the flooded `secondaryHex` base rifle, creating noisy pixelated "TV-static foil" shimmer across every flat wall.
+3. **2D Slab Attachments Diverging From Original Registered Concept Art:**
+   - Every one of the 11 registered Ultra Legendary skins has its **original concept artwork preserved in `/public/assets/aistudio/`** (referenced via `artworkUrl` in `src/world/weaponSkinSystem.ts`).
+   - Several previous attachment builders in `src/world/ultraSculptedBuilders28to54.ts` substituted flat 2D extruded side-plates or generic shapes that drifted from the original concept art (most visibly on **Kingfisher — Halcyon Leviathan**, which lost its sculpted emerald-and-silver Kingfisher bird head wrapping the handguard, glowing cyan avian eye, razor twin silver beak mandibles, sleek swept feather plumes, and dark titanium/emerald body contrast).
+
+---
+
+## 2. Complete Registry & Concept-Art Recovery Table (All 11 Rifles)
+
+| # | Weapon ID | Canonical Skin ID (Preserved) | Registered Card / Display Name | Original Concept Art Asset (`/public/assets/aistudio/...`) | Confirmed Original Design Identity to Restore |
+|---|---|---|---|---|---|
+| 1 | `m4a1` | `ultra_m4a1_cyber_pegasus` | `CYBER-PEGASUS` (`M4A1 — Cyber-Pegasus Aether Wing`) | `d0536827-12ad-4eee-aadf-40783d80de6f_76c3963d.jpg` | Satin pearl-white lower/handguard/stock, anodized teal-cyan upper receiver, sculpted layered metallic-cyan feathered Pegasus wings sweeping up & back from receiver, cyan holographic EOTech optic, smoked translucent magazine with spinning glowing cyan turbine core. |
+| 2 | `ak47` | `ultra_ak47_molten_warlord` | `MOLTEN WARLORD` (`AK47 — Molten Warlord Behemoth`) | `3be96bc5-a48d-40bc-a159-4526b3543ea0_d1fcee55.jpg` | Dark engraved Damascus steel receiver, cracked volcanic-obsidian handguard with glowing orange magma fissures, horned volcanic demon skull clamping gas block/front barrel with glowing eyes & jaws, glowing translucent liquid-magma curved AK magazine, dark leather-wrapped stock with barbed obsidian butt-armor. |
+| 3 | `scar` | `ultra_scar_solar_titan` | `SOLAR APEX TITAN` (`SCAR — Solar Apex Golden Titan`) | `daa4ec5b-40e8-4fa7-b076-5ed1c97e370f_d0534025.jpg` | Brushed royal-gold monolithic upper/magwell/stock cheek paired with matte obsidian-black lower/grip/buttpad, recessed clear glass solar-orrery reactor chamber in the upper receiver housing a glowing miniature sun & tilted golden orbital rings, warm molten-gold glowing forward rail vents. |
+| 4 | `groza` | `ultra_groza_raijin_stormcore` | `RAIJIN STORM-CORE` (`GROZA — Thunder-God Raijin Storm-Core`) | `17b31d78-058e-41aa-bb88-513f1d699d58_3a030521.jpg` | Deep royal cobalt-blue wave-engraved bullpup chassis with antique brushed-gold filigree borders, glowing cyan kanji/rune strip on receiver flank, dual massive copper-wound Tesla suppressor coils bridged by a clear quartz chamber crackling with cyan lightning arcs. |
+| 5 | `famas` | `ultra_famas_neon_kitsune` | `NEON KITSUNE` (`FAMAS — Neon Kitsune Nine-Tail`) | `d7d8bf8e-b204-4a87-b55f-7ddffc0455d8_f71a7fcb.jpg` | Matte obsidian-midnight bullpup body with crisp hot-pink/magenta neon circuit inlays & fine gold trim, sculpted glossy white ceramic Kitsune fox mask (red/magenta markings, tall pointed ears) mounted cleanly at the front carry-handle lip, radiant translucent magenta-violet nine-tails fanning from the buttstock. |
+| 6 | `xm8` | `ultra_xm8_abyssal_kraken` | `ABYSSAL KRAKEN` (`XM8 — Abyssal Kraken Bio-Shroud`) | `6d4d9823-c8e7-490f-b60e-535e0c40b56d_181cbd50.jpg` | Weathered deep-sea dark gunmetal/teal chassis, ferocious sculpted Abyssal Kraken sea-monster jaws clamping the barrel with fangs & glowing cyan eye, smooth 3D bioluminescent cyan-suckered tentacles coiled around carry handle, receiver & stock, glowing cyan spherical bio-fluid drum magazine in gunmetal straps. |
+| 7 | `an94` | `ultra_an94_chrono_singularity` | `CHRONO-SINGULARITY` (`AN94 — Chrono-Shift Dual Singularity`) | `watermarked_img_1368941772537900859_1748d787.jpg` | Antique brushed bronze & dark forged brass engraved receiver/magazine/stock, twin slotted golden barrel cooling shrouds, recessed clear glass chrono chamber in the receiver containing twin glowing violet singularity vortices flanking interlocking spinning golden clockwork gears. |
+| 8 | `aug` | `ultra_aug_valkyrie_chronocore` | `VALKYRIE CHRONO` (`AUG — Cyber-Valkyrie Chrono-Core`) | `24b7f6aa-a5d9-4c00-ae97-c2765acfdfc6_aa5cb4a9.jpg` | Iridescent pearl-white ceramic bullpup shell with sculpted brushed-gold Valkyrie trim, layered swept golden feathered Valkyrie wings along the upper receiver flank, recessed glass clockwork chamber inside the buttstock showing glowing cyan spinning gears, cyan ring halos along the gold barrel, pearl & gold folding foregrip. |
+| 9 | `g36` | `ultra_g36_infernal_hellrail` | `INFERNAL HELL-RAIL` (`G36 — Infernal Behemoth Hell-Rail`) | `dfad82ce-0e9b-4eda-9807-bfcb5b7f69a5_f0afe8c8.jpg` | Charred cracked volcanic-basalt armor over dark iron chassis, sculpted horned infernal dragon head clamping the muzzle with blazing magma jaws & eyes, glowing magma-tipped dorsal obsidian spines along carry handle & handguard, glowing molten glass chamber in receiver, translucent blazing molten magazine. |
+| 10 | `parafal` | `ultra_parafal_bloodmoon_samurai` | `BLOODMOON SAMURAI` (`PARAFAL — Bloodmoon Crimson Samurai`) | `4fecb84b-242e-4d19-818a-77e9aaba3bf3_e3419a60.jpg` | Gloss-lacquered crimson segmented samurai lamellar (kozane) handguard armor with black/gold braided cordage, forged dark Damascus steel receiver with gold filigree, sculpted horned crimson-and-silver Oni mask mounted centrally on receiver flank with glowing crimson eyes, cord-wrapped crimson pistol grip, crimson lightning-veined folding skeleton stock. |
+| 11 | `kingfisher` | `ultra_kingfisher_halcyon_leviathan` | `HALCYON LEVIATHAN` (`KINGFISHER — Emerald Halcyon Leviathan`) | `bc55c9b9-fdd2-4509-bb1a-5d4a16ac5de5_1de3bea8.jpg` | Sculpted 3D emerald-anodized & brushed-silver Kingfisher avian head enveloping the forward handguard with glowing cyan eye, sleek twin polished-silver diving-beak mandibles framing a glowing cyan fluted barrel, swept metallic emerald-and-silver layered feather plumes along the receiver & stock tail, recessed clear cyan-plasma reactor chamber in the upper receiver, satin dark titanium-silver billet lower & mag (with cyan core window), emerald-and-silver precision tactical scope. |
+
+---
+
+## 3. Restoration Engineering Plan
+1. Replace the broken `luma > 0.52` base-mesh coloring heuristic for Ultra Legendary skins in `src/world/weaponSkinSystem.ts` with **semantic zone-aware per-skin finish recipes** (`UPPER_RECEIVER`, `LOWER_RECEIVER`, `HANDGUARD`, `STOCK`, `MAGAZINE`, `BARREL`, `GRIP`, `OPTIC`) using clean, band-limited micro-surface normal/roughness maps (zero TV-static noise).
+2. Reconstruct all 11 Ultra attachment groups in `src/world/ultraSculptedBuilders28to54.ts` using true 3D sculpted lofted meshes (`sculptedLoftEngine.ts`) faithful to each skin's original concept art, while preserving 100% unobstructed ADS sight corridors, trigger clearance, hand grip clearance, and exact Factory reversion.
+3. Preserve all 11 canonical skin IDs, display names, ownership records, marketplace pricing, and `ProgressionManager.ts` inventory mappings untouched.

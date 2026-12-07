@@ -1,0 +1,23 @@
+{
+  "entities": {
+    "UserAuthMetadata": {
+      "title": "UserAuthMetadata",
+      "description": "Read-only client authentication identity metadata mirrored for Firebase Auth users; authoritative Operation Zero economy, wallets, inventories, and roles remain strictly in Node.js PlatformStore.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "description": "Firebase Auth UID" },
+        "email": { "type": "string", "format": "email" },
+        "emailVerified": { "type": "boolean" },
+        "provider": { "type": "string", "enum": ["password", "google.com"] },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "emailVerified"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserAuthMetadata" },
+      "description": "Authenticated user self-owned identity metadata document (strictly owner-scoped, non-authoritative for currency or inventory)."
+    }
+  }
+}

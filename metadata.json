@@ -1,0 +1,6 @@
+{
+  "name": "OPERATION ZERO",
+  "description": "Competitive 3D first-person multiplayer tactical arena shooter with momentum slide-hopping, authoritative server combat, and procedural low-poly industrial arenas.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

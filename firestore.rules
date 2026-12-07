@@ -1,0 +1,33 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // ===============================================================
+    // OPERATION ZERO — SECURITY RULES
+    // Game economy, wallets, inventories, crates, and roles are 100%
+    // server-authoritative in Node.js (PlatformStore / EconomyManager).
+    // Firestore is strictly locked down to prevent client tampering.
+    // ===============================================================
+
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    // Minimal self-scoped identity document (never stores currency/roles/inventory)
+    match /users/{userId} {
+      allow read: if isOwner(userId);
+      allow create, update: if isOwner(userId)
+        && request.resource.data.keys().hasOnly(['uid', 'email', 'emailVerified', 'provider', 'updatedAt'])
+        && request.resource.data.uid == request.auth.uid;
+      allow delete: if false;
+    }
+
+    // Default deny for all other paths
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

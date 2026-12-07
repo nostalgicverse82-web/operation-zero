@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  OPERATION ZERO — Android Network Security Configuration
+  Enforces HTTPS/WSS exclusively in production Play Store builds (cleartextTrafficPermitted="false").
+  Debug builds only permit local Wi-Fi testing overrides via debug-overrides when explicitly running debuggable APKs.
+-->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="false">
+        <trust-anchors>
+            <certificates src="system" />
+        </trust-anchors>
+    </base-config>
+    <debug-overrides>
+        <trust-anchors>
+            <certificates src="user" />
+        </trust-anchors>
+    </debug-overrides>
+</network-security-config>
